@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome Back Check-In</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e1a;
+    --card: #16162a;
+    --card2: #1e1e38;
+    --accent: #7c6ff7;
+    --accent2: #f97fa3;
+    --accent3: #5dd6c0;
+    --accent4: #ffd166;
+    --text: #e8e8f5;
+    --muted: #8888aa;
+    --correct: #4fd69c;
+    --wrong: #f97fa3;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', 'Kanit', sans-serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(124,111,247,0.10) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(249,127,163,0.08) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.active { display: block; }
+
+  /* ── INTRO ── */
+  #introScreen {
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.2rem;
+    text-align: center;
+  }
+  #introScreen.active { display: flex; }
+  .intro-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(124,111,247,0.15);
+    padding: 0.3rem 1rem;
+    border-radius: 99px;
+    margin-bottom: 1.5rem;
+  }
+  .intro-title {
+    font-family: 'Kanit', sans-serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    background: linear-gradient(135deg, #a89af7, #f97fa3, #5dd6c0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.8rem;
+  }
+  .intro-sub {
+    color: var(--muted);
+    font-family: 'Kanit', sans-serif;
+    font-size: 1rem;
+    margin-bottom: 2.5rem;
+    line-height: 1.6;
+  }
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 2.5rem;
+  }
+  .info-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem 0.5rem;
+    text-align: center;
+  }
+  .info-box .big { font-family: 'Space Mono', monospace; font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+  .info-box .sm  { font-size: 0.72rem; color: var(--muted); font-family: 'Space Mono', monospace; margin-top: 0.2rem; }
+  .name-input-wrap {
+    width: 100%;
+    max-width: 360px;
+    margin-bottom: 2rem;
+  }
+  .name-input-wrap label {
+    display: block;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .name-input {
+    width: 100%;
+    background: var(--card);
+    border: 1.5px solid rgba(124,111,247,0.4);
+    border-radius: 10px;
+    padding: 0.7rem 1rem;
+    font-size: 1rem;
+    font-family: 'Outfit', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,111,247,0.15); }
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    border: none;
+    padding: 0.9rem 3rem;
+    border-radius: 14px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-family: 'Kanit', sans-serif;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.03em;
+  }
+  .btn-start:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(124,111,247,0.3); }
+
+  /* ── TEST ── */
+  #testScreen {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 1.5rem 1.2rem 4rem;
+  }
+  .test-header {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    padding: 1rem 0 0.8rem;
+    z-index: 10;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+  .test-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .section-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.25rem 0.8rem;
+    border-radius: 99px;
+    letter-spacing: 0.06em;
+  }
+  .badge-grammar  { background: rgba(124,111,247,0.2); color: #a89af7; }
+  .badge-vocab    { background: rgba(93,214,192,0.2);  color: var(--accent3); }
+  .badge-langfunc { background: rgba(255,209,102,0.2); color: var(--accent4); }
+  .q-counter {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 1.6rem;
+    margin-bottom: 1.2rem;
+    animation: fadeUp 0.4s ease both;
+  }
+  .q-card:hover { border-color: rgba(124,111,247,0.25); }
+  .q-num-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    padding: 0.15rem 0.6rem;
+    border-radius: 6px;
+    display: inline-block;
+    margin-bottom: 0.8rem;
+  }
+  .q-text {
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 1.2rem;
+    font-family: 'Outfit', sans-serif;
+  }
+  .q-text .blank {
+    display: inline-block;
+    border-bottom: 2px solid var(--accent);
+    min-width: 80px;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    text-align: center;
+    padding: 0 4px;
+  }
+
+  /* Conversation box for language function questions */
+  .convo-box {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent4);
+    border-radius: 12px;
+    padding: 1.1rem 1.3rem;
+    margin-bottom: 1.2rem;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.9;
+  }
+  .convo-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--accent4);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+    display: block;
+  }
+  .convo-line { margin-bottom: 0.25rem; }
+  .convo-line .speaker {
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-right: 0.4rem;
+  }
+  .sp-a { color: var(--accent3); }
+  .sp-b { color: var(--accent2); }
+  .convo-blank {
+    display: inline-block;
+    border-bottom: 2px dashed var(--accent4);
+    min-width: 120px;
+    color: var(--accent4);
+    font-style: italic;
+    text-align: center;
+    padding: 0 4px;
+  }
+
+  /* 3-option layout */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .opt-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.93rem;
+    font-family: 'Outfit', sans-serif;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    line-height: 1.5;
+  }
+  .opt-btn:hover { border-color: var(--accent); background: rgba(124,111,247,0.08); }
+  .opt-btn.selected { border-color: var(--accent); background: rgba(124,111,247,0.15); color: #fff; }
+  .opt-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    min-width: 20px;
+    padding-top: 2px;
+    flex-shrink: 0;
+  }
+  .opt-btn.selected .opt-label { color: var(--accent); }
+
+  .nav-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .btn-nav {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 1.5rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-family: 'Kanit', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-nav:hover { border-color: var(--accent); }
+  .btn-nav.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn-nav.primary:hover { background: #9389f8; }
+  .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ── RESULT ── */
+  #resultScreen {
+    min-height: 100vh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.2rem;
+  }
+  #resultScreen.active { display: flex; }
+  .result-name { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .result-level {
+    font-family: 'Kanit', sans-serif;
+    font-size: clamp(2rem, 7vw, 3.5rem);
+    font-weight: 700;
+    background: linear-gradient(135deg, #a89af7, #5dd6c0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.4rem;
+  }
+  .result-desc {
+    color: var(--muted);
+    font-family: 'Kanit', sans-serif;
+    font-size: 1rem;
+    text-align: center;
+    max-width: 400px;
+    margin-bottom: 2.5rem;
+    line-height: 1.6;
+  }
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    width: 100%;
+    max-width: 520px;
+    margin-bottom: 2rem;
+  }
+  .score-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.2rem 0.8rem;
+    text-align: center;
+  }
+  .score-box .num { font-family: 'Space Mono', monospace; font-size: 1.8rem; font-weight: 700; }
+  .score-box .lbl { font-size: 0.7rem; color: var(--muted); font-family: 'Space Mono', monospace; margin-top: 0.3rem; letter-spacing: 0.05em; }
+  .score-box.grammar  .num { color: #a89af7; }
+  .score-box.vocab    .num { color: var(--accent3); }
+  .score-box.langfunc .num { color: var(--accent4); }
+  .reco-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.4rem 1.6rem;
+    width: 100%;
+    max-width: 520px;
+    margin-bottom: 2rem;
+  }
+  .reco-box h3 { font-family: 'Kanit', sans-serif; font-size: 1rem; margin-bottom: 0.8rem; color: var(--accent4); }
+  .reco-item {
+    font-size: 0.9rem;
+    font-family: 'Kanit', sans-serif;
+    color: var(--text);
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.5;
+  }
+  .reco-item:last-child { border-bottom: none; }
+  .reco-item::before { content: '→ '; color: var(--accent3); font-weight: 700; }
+  .btn-restart {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.7rem 2rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-family: 'Kanit', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-restart:hover { border-color: var(--accent); }
+  .btn-copy {
+    background: linear-gradient(135deg, var(--accent3), #3ab8a0);
+    border: none;
+    color: #0a1a17;
+    padding: 0.7rem 2rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-family: 'Kanit', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-copy:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(93,214,192,0.35); }
+
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes shake { 0%,100%{transform:translateX(-50%)} 20%,60%{transform:translateX(calc(-50% - 6px))} 40%,80%{transform:translateX(calc(-50% + 6px))} }
+</style>
+</head>
+<body>
+
+<!-- ── INTRO ── -->
+<div id="introScreen" class="screen active">
+  <div class="intro-badge">🎓 Kru Jaa English</div>
+  <div class="intro-title">Welcome Back<br>Check-In</div>
+  <div class="intro-sub">ทบทวนภาษาอังกฤษของคุณ<br>Grammar • Vocabulary • Language Functions</div>
+  <div class="name-input-wrap">
+    <label>Name</label>
+    <input class="name-input" id="studentName" placeholder="" autocomplete="off" />
+  </div>
+  <button class="btn-start" onclick="startTest()">เริ่มทำแบบทดสอบ →</button>
+</div>
+
+<!-- ── TEST ── -->
+<div id="testScreen" class="screen">
+  <div class="test-header">
+    <div class="test-meta">
+      <span class="section-badge" id="sectionBadge">PART 1 — GRAMMAR</span>
+      <span class="q-counter" id="qCounter">1 / 30</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:3%"></div></div>
+  </div>
+  <div id="questionArea"></div>
+  <div class="nav-bar">
+    <button class="btn-nav" id="btnPrev" onclick="prevQ()" disabled>← ก่อนหน้า</button>
+    <button class="btn-nav primary" id="btnNext" onclick="nextQ()">ถัดไป →</button>
+  </div>
+</div>
+
+<!-- ── RESULT ── -->
+<div id="resultScreen" class="screen">
+  <div class="result-name" id="resultName"></div>
+  <div style="font-size:3.5rem;margin-bottom:0.5rem;" id="resultEmoji">🌟</div>
+  <div class="result-level" id="resultLevel">B1</div>
+  <div class="result-desc" id="resultDesc"></div>
+  <div class="score-grid">
+    <div class="score-box grammar"><div class="num" id="grammarScore">0/15</div><div class="lbl">GRAMMAR</div></div>
+    <div class="score-box vocab"><div class="num" id="vocabScore">0/10</div><div class="lbl">VOCAB</div></div>
+    <div class="score-box langfunc"><div class="num" id="langfuncScore">0/5</div><div class="lbl">LANG FUNC</div></div>
+  </div>
+  <div class="reco-box">
+    <h3>📋 แนวทางการพัฒนา</h3>
+    <div id="recoList"></div>
+  </div>
+  <div style="display:flex;gap:0.8rem;flex-wrap:wrap;justify-content:center;">
+    <button class="btn-copy" id="btnCopy" onclick="copyResult()">📋 Copy ผลสรุป</button>
+    <button class="btn-restart" onclick="restartTest()">🔄 ทำใหม่อีกครั้ง</button>
+  </div>
+  <div id="copyToast" style="display:none;margin-top:0.6rem;font-size:0.82rem;color:#4fd69c;font-family:'Space Mono',monospace;letter-spacing:0.05em;">✓ Copy ผลสรุปแล้ว! 😊</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  QUESTION BANK
+// ══════════════════════════════════════════
+
+const grammarEasy = [
+  { text:'She _____ to school every day.', options:['go','goes','is go'], ans:1 },
+  { text:'They _____ football right now.', options:['play','played','are playing'], ans:2 },
+  { text:'She _____ born in 2008.', options:['is','was','has been'], ans:1 },
+  { text:'There _____ a lot of students in the hall.', options:['is','are','has been'], ans:1 },
+  { text:'She is _____ than her sister.', options:['more tall','tall','taller'], ans:2 },
+  { text:'_____ you ever eaten durian?', options:['Do','Did','Have'], ans:2 },
+];
+
+const grammarHard = [
+  { text:'I _____ finished my homework yet.', options:["don't","haven't","wasn't"], ans:1 },
+  { text:'He _____ a movie when I called him.', options:['watches','watched','was watching'], ans:2 },
+  { text:'We _____ to Paris twice.', options:['go','went','have been'], ans:2 },
+  { text:'If it rains, we _____ stay inside.', options:['will','would','are'], ans:0 },
+  { text:'This is the book _____ I told you about.', options:['who','which','where'], ans:1 },
+  { text:'You _____ smoke here — it\'s not allowed.', options:['don\'t','mustn\'t','wouldn\'t'], ans:1 },
+  { text:'I\'m tired. I _____ all day.', options:['work','worked','have been working'], ans:2 },
+  { text:'The homework _____ by the teacher yesterday.', options:['gives','gave','was given'], ans:2 },
+  { text:'He said he _____ come the next day.', options:['will','would','is'], ans:1 },
+];
+
+const vocabBank = [
+  { text:'She felt very _____ after the long trip. She could barely keep her eyes open.', options:['excited','exhausted','nervous'], ans:1 },
+  { text:'He gave a _____ speech that everyone remembered for weeks.', options:['boring','memorable','quiet'], ans:1 },
+  { text:'Could you _____ the meaning of this word for me?', options:['explain','decide','offer'], ans:0 },
+  { text:'The new phone costs a lot, but it\'s worth the _____.', options:['price','invest','effort'], ans:0 },
+  { text:'She _____ her promise and never told anyone the secret.', options:['made','kept','said'], ans:1 },
+  { text:'I need to _____ a bus every morning to get to school.', options:['take','get','go'], ans:0 },
+  { text:'He was _____ of speaking in front of the class — his heart was pounding.', options:['proud','terrified','tired'], ans:1 },
+  { text:'I always _____ a shower before going to bed.', options:['make','take','do'], ans:1 },
+  { text:'He _____ his hand to answer the question.', options:['lifted','raised','waved'], ans:1 },
+  { text:'I couldn\'t _____ what she was saying — the music was too loud.', options:['listen to','hear','notice'], ans:1 },
+];
+
+// Language Function — 5 items, all used, shuffled each time
+const langfuncBank = [
+  {
+    convo: [
+      { sp:'A', text:'I have no idea how to solve this problem.' },
+      { sp:'B', text:'___________________' },
+    ],
+    prompt: 'What does B most likely say to offer help?',
+    options: ['Would you like me to show you?', 'That\'s too bad for you.', 'Problems happen to everyone.'],
+    ans: 0
+  },
+  {
+    convo: [
+      { sp:'A', text:'I\'m so sorry I\'m late. The traffic was terrible.' },
+      { sp:'B', text:'___________________' },
+    ],
+    prompt: 'Which reply best shows B is understanding?',
+    options: ['You should have left earlier.', 'Don\'t worry — you made it.', 'Next time, please be on time.'],
+    ans: 1
+  },
+  {
+    convo: [
+      { sp:'A', text:'I\'m not feeling well today.' },
+      { sp:'B', text:'___________________' },
+    ],
+    prompt: 'Which reply shows genuine concern?',
+    options: ['You\'re probably just tired again.', 'Have you seen a doctor yet?', 'Try to push through it today.'],
+    ans: 1
+  },
+  {
+    convo: [
+      { sp:'A', text:'I\'m really hungry. There\'s nothing to eat at home.' },
+      { sp:'B', text:'___________________' },
+    ],
+    prompt: 'Which reply shows B is making a suggestion?',
+    options: ['That\'s not good for you.', 'Why don\'t we order some food?', 'You should have eaten earlier.'],
+    ans: 1
+  },
+  {
+    convo: [
+      { sp:'A', text:'My phone just died and I have no charger.' },
+      { sp:'B', text:'___________________' },
+    ],
+    prompt: 'Which reply offers help?',
+    options: ['That\'s your problem.', 'You should charge it more often.', 'Here, you can use mine.'],
+    ans: 2
+  },
+];
+
+// ══════════════════════════════════════════
+//  SHUFFLE + BUILD QUESTION LIST
+// ══════════════════════════════════════════
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let questions = [];
+
+function buildQuestions() {
+  // Vocab: all 10, shuffled
+  const v = shuffle(vocabBank).map(q => ({ ...q, part: 'vocab' }));
+  // Grammar: easy shuffled first, then hard shuffled
+  const gEasy = shuffle(grammarEasy).map(q => ({ ...q, part: 'grammar' }));
+  const gHard = shuffle(grammarHard).map(q => ({ ...q, part: 'grammar' }));
+  const g = [...gEasy, ...gHard];
+  // Lang Func: all 5, shuffled
+  const lf = shuffle(langfuncBank).map(q => ({ ...q, part: 'langfunc' }));
+  questions = [...v, ...g, ...lf];
+}
+
+const TOTAL = 30;
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let current = 0;
+let answers = new Array(TOTAL).fill(null);
+let studentName = '';
+
+const partMeta = {
+  vocab:    { label: 'PART 1 — VOCABULARY',          badge: 'badge-vocab' },
+  grammar:  { label: 'PART 2 — GRAMMAR',             badge: 'badge-grammar' },
+  langfunc: { label: 'PART 3 — LANGUAGE FUNCTIONS',  badge: 'badge-langfunc' },
+};
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function renderQ(idx) {
+  const q = questions[idx];
+  const meta = partMeta[q.part];
+  const labels = ['A', 'B', 'C'];
+
+  document.getElementById('sectionBadge').textContent = meta.label;
+  document.getElementById('sectionBadge').className = `section-badge ${meta.badge}`;
+  document.getElementById('qCounter').textContent = `${idx + 1} / ${TOTAL}`;
+  document.getElementById('progressFill').style.width = `${((idx + 1) / TOTAL) * 100}%`;
+  document.getElementById('btnPrev').disabled = idx === 0;
+  document.getElementById('btnNext').textContent = idx === TOTAL - 1 ? 'ส่งคำตอบ ✓' : 'ถัดไป →';
+
+  let html = '';
+
+  if (q.part === 'langfunc') {
+    // Conversation box
+    html += `<div class="convo-box"><span class="convo-label">💬 Conversation</span>`;
+    q.convo.forEach(line => {
+      const cls = line.sp === 'A' ? 'sp-a' : 'sp-b';
+      const content = line.text === '___________________'
+        ? `<span class="convo-blank">___________________</span>`
+        : line.text;
+      html += `<div class="convo-line"><span class="speaker ${cls}">${line.sp}:</span>${content}</div>`;
+    });
+    html += `</div>`;
+
+    html += `<div class="q-card">
+      <span class="q-num-tag">#${String(idx + 1).padStart(2, '0')} • LANG FUNC</span>
+      <div class="q-text">${q.prompt}</div>
+      <div class="options">
+        ${q.options.map((opt, i) => `
+          <button class="opt-btn ${answers[idx] === i ? 'selected' : ''}" onclick="selectOpt(${idx},${i})">
+            <span class="opt-label">${labels[i]}</span>${opt}
+          </button>`).join('')}
+      </div>
+    </div>`;
+
+  } else {
+    // Grammar / Vocab
+    const qText = q.text.replace('_____', '<span class="blank">_____</span>');
+    html += `<div class="q-card">
+      <span class="q-num-tag">#${String(idx + 1).padStart(2, '0')} • ${q.part.toUpperCase()}</span>
+      <div class="q-text">${qText}</div>
+      <div class="options">
+        ${q.options.map((opt, i) => `
+          <button class="opt-btn ${answers[idx] === i ? 'selected' : ''}" onclick="selectOpt(${idx},${i})">
+            <span class="opt-label">${labels[i]}</span>${opt}
+          </button>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('questionArea').innerHTML = html;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectOpt(qIdx, optIdx) {
+  answers[qIdx] = optIdx;
+  renderQ(qIdx);
+}
+
+function nextQ() {
+  if (current < TOTAL - 1) { current++; renderQ(current); }
+  else submitTest();
+}
+function prevQ() {
+  if (current > 0) { current--; renderQ(current); }
+}
+
+// ══════════════════════════════════════════
+//  SCORING
+// ══════════════════════════════════════════
+function submitTest() {
+  const unanswered = answers.reduce((acc, a, i) => { if (a === null) acc.push(i+1); return acc; }, []);
+
+  if (unanswered.length > 0) {
+    // jump to first unanswered
+    const firstIdx = unanswered[0] - 1;
+    current = firstIdx;
+    renderQ(current);
+
+    // show warning banner
+    const existing = document.getElementById('warnBanner');
+    if (existing) existing.remove();
+    const banner = document.createElement('div');
+    banner.id = 'warnBanner';
+    banner.style.cssText = `
+      position:fixed; top:4.5rem; left:50%; transform:translateX(-50%);
+      background:#1e1e38; border:1px solid #f97fa3;
+      color:#f97fa3; border-radius:12px;
+      padding:0.7rem 1.4rem; font-size:0.85rem;
+      font-family:'Space Mono',monospace; letter-spacing:0.04em;
+      z-index:999; text-align:center;
+      box-shadow:0 4px 20px rgba(249,127,163,0.25);
+      animation:fadeUp 0.3s ease both;
+    `;
+    const nums = unanswered.join(', ');
+    banner.innerHTML = `⚠️ ยังไม่ได้ตอบข้อ: <strong>${nums}</strong><br><span style="font-size:0.75rem;opacity:0.7;">กรุณาตอบให้ครบก่อนส่ง</span>`;
+    document.body.appendChild(banner);
+    setTimeout(() => { if (banner.parentNode) banner.remove(); }, 4000);
+    return;
+  }
+
+  // all answered — proceed
+  let grammar = 0, vocab = 0, langfunc = 0;
+  questions.forEach((q, i) => {
+    if (answers[i] === q.ans) {
+      if (q.part === 'grammar') grammar++;
+      else if (q.part === 'vocab') vocab++;
+      else langfunc++;
+    }
+  });
+  const total = grammar + vocab + langfunc;
+  const pct = Math.round((total / TOTAL) * 100);
+
+  let level, emoji, desc;
+  if (pct >= 84)      { level = 'B1+'; emoji = '🏆'; desc = 'เก่งมากเลย! พื้นฐานแน่น พร้อมต่อยอดเนื้อหาระดับ B2 ได้เลย'; }
+  else if (pct >= 65) { level = 'B1';  emoji = '🌟'; desc = 'พื้นฐานดี สื่อสารได้หลายสถานการณ์ พร้อมพัฒนา fluency และ writing'; }
+  else if (pct >= 45) { level = 'A2–B1'; emoji = '💪'; desc = 'พื้นฐานกลาง รู้กฎแต่ยังใช้ไม่คล่อง ต้องเน้นฝึกฝนและขยายคำศัพท์'; }
+  else                { level = 'A2';  emoji = '📖'; desc = 'ยังต้องปูพื้นฐาน เน้น Tenses และคำศัพท์ประจำวัน สร้าง confidence ก่อน'; }
+
+  const recos = [];
+  if (grammar < 10)  recos.push('เน้น Grammar — Tenses และ Modal Verbs ให้แน่นขึ้น');
+  if (vocab < 7)     recos.push('เพิ่มคำศัพท์ A2–B1 อย่างน้อยวันละ 5 คำ เน้นบริบทจริง');
+  if (langfunc < 3)  recos.push('ฝึก Language Functions — การตอบสนองในสถานการณ์ต่างๆ เช่น offer, apologize, suggest');
+  if (grammar >= 12) recos.push('Grammar แข็งแล้ว → เน้น speaking และ writing เพื่อ balance ทักษะ');
+  if (pct >= 70)     recos.push('ระดับดี → เพิ่ม Conditional Sentences, Passive Voice และ discourse markers');
+  if (recos.length === 0) recos.push('ทักษะสมดุลดี → ต่อยอดด้วย real-world topics และ fluency practice');
+
+  document.getElementById('resultName').textContent = `ผลของ: ${studentName}`;
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultLevel').textContent = level;
+  document.getElementById('resultDesc').textContent = desc;
+  document.getElementById('grammarScore').textContent  = `${grammar}/15`;
+  document.getElementById('vocabScore').textContent    = `${vocab}/10`;
+  document.getElementById('langfuncScore').textContent = `${langfunc}/5`;
+  document.getElementById('recoList').innerHTML = recos.map(r => `<div class="reco-item">${r}</div>`).join('');
+
+  showScreen('resultScreen');
+}
+
+// ══════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startTest() {
+  const name = document.getElementById('studentName').value.trim();
+  if (!name) { alert('Please enter your name 😊'); return; }
+  studentName = name;
+  buildQuestions();          // ← shuffle + pick fresh set every time
+  answers = new Array(TOTAL).fill(null);
+  current = 0;
+  showScreen('testScreen');
+  renderQ(0);
+}
+
+function restartTest() {
+  document.getElementById('studentName').value = '';
+  showScreen('introScreen');
+}
+
+function copyResult() {
+  const name     = document.getElementById('resultName').textContent.replace('ผลของ: ','').trim();
+  const level    = document.getElementById('resultLevel').textContent.trim();
+  const desc     = document.getElementById('resultDesc').textContent.trim();
+  const gScore   = document.getElementById('grammarScore').textContent.trim();
+  const vScore   = document.getElementById('vocabScore').textContent.trim();
+  const lfScore  = document.getElementById('langfuncScore').textContent.trim();
+  const total    = document.getElementById('modalScore') ? '' : '';
+  const recoEls  = document.querySelectorAll('#recoList .reco-item');
+  const recos    = Array.from(recoEls).map(el => '→ ' + el.textContent.replace('→ ','')).join('\n');
+
+  // calc total from scores
+  const gNum  = parseInt(gScore);
+  const vNum  = parseInt(vScore);
+  const lfNum = parseInt(lfScore);
+  const sum   = gNum + vNum + lfNum;
+  const pct   = Math.round((sum / TOTAL) * 100);
+
+  const text =
+`📊 Welcome Back Check-In
+──────────────────────
+ชื่อ: ${name}
+ระดับ: ${level}
+คะแนนรวม: ${sum}/${TOTAL} (${pct}%)
+
+Grammar:       ${gScore}
+Vocabulary:    ${vScore}
+Lang Func:     ${lfScore}
+
+📋 แนวทางการพัฒนา:
+${recos}
+──────────────────────
+Kru Jaa English`;
+
+  navigator.clipboard.writeText(text).then(() => {
+    const toast = document.getElementById('copyToast');
+    toast.style.display = 'block';
+    setTimeout(() => toast.style.display = 'none', 3000);
+  }).catch(() => {
+    // fallback for older browsers
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    const toast = document.getElementById('copyToast');
+    toast.style.display = 'block';
+    setTimeout(() => toast.style.display = 'none', 3000);
+  });
+}
+</script>
+</body>
+</html>
